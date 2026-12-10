@@ -841,7 +841,10 @@ class SparseArray:
             dtype = np.dtype("f8")
 
         arrmean = self.sum(axis, dtype=dtype, keepdims=True)[...]
-        np.divide(arrmean, rcount, out=arrmean)
+        if arrmean.dtype == np.dtype("float16"):
+            arrmean = np.true_divide(arrmean, np.asarray(rcount), casting="unsafe").astype(arrmean.dtype)
+        else:
+            np.divide(arrmean, rcount, out=arrmean)
         x = self - arrmean
         if issubclass(self.dtype.type, np.complexfloating):
             x = x.real * x.real + x.imag * x.imag
@@ -854,6 +857,9 @@ class SparseArray:
         rcount = max([rcount - ddof, 0])
 
         ret = ret[...]
+        # Match mean: preserve a large integer divisor before float16 division.
+        if ret.dtype == np.dtype("float16") and out is None:
+            return np.true_divide(ret, np.asarray(rcount), casting="unsafe").astype(ret.dtype)
         np.divide(ret, rcount, out=ret, casting="unsafe")
         return ret
 
