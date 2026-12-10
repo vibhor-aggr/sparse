@@ -213,6 +213,24 @@ def test_complex_nan_reduction_empty(reduction, dtype, shape, fill_value):
     assert_eq(expected, actual)
 
 
+@pytest.mark.parametrize("reduction", ["var", "std"])
+@pytest.mark.parametrize("format", ["coo", "gcxs"])
+@pytest.mark.parametrize("fill_value", [0.0, 0.5])
+def test_float16_variance_large_count(reduction, format, fill_value):
+    count = 70_000
+    # The two explicit values have deviations +1 and -1 from the fill mean.
+    # Compute the oracle without a float16 sum or an overflowing divisor.
+    x = np.full((2, count), fill_value, dtype=np.float32)
+    x[:, :2] += [1, -1]
+    s = COO.from_numpy(x, fill_value=fill_value).asformat(format)
+    expected = np.float16(2 / count)
+    if reduction == "std":
+        expected = np.sqrt(expected)
+    actual = getattr(s, reduction)(axis=1, dtype=np.float16)
+    assert actual.dtype == np.dtype("float16")
+    np.testing.assert_array_equal(actual.todense(), np.full(2, expected))
+
+
 @pytest.mark.parametrize("reduction", ["sum", "mean"])
 @pytest.mark.parametrize("axis", [None, 0, 1])
 def test_reduction_nan_fill_value(reduction, axis):
