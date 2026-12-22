@@ -2035,6 +2035,26 @@ def test_pad_valid(pad_width, constant_values):
     assert_eq(xx, yy)
 
 
+@pytest.mark.parametrize("pad_width", [0, 1, ((1, 2), (0, 3))])
+@pytest.mark.parametrize("fill", [0, 7, 1.25])
+@pytest.mark.parametrize("mutate_input", [False, True])
+def test_pad_data_is_independent(pad_width, fill, mutate_input):
+    dense = np.array([[fill, 3], [4, fill]])
+    original = sparse.COO.from_numpy(dense, fill_value=fill)
+    padded = np.pad(original, pad_width, constant_values=fill)
+    assert_eq(np.pad(dense, pad_width, constant_values=fill), padded)
+    assert not np.shares_memory(original.coords, padded.coords)
+    assert padded.coords.flags.writeable == original.coords.flags.writeable
+    if mutate_input:
+        expected = padded.data.copy()
+        original.data[-1] = -88
+        np.testing.assert_array_equal(padded.data, expected)
+    else:
+        expected = original.data.copy()
+        padded.data[0] = 99
+        np.testing.assert_array_equal(original.data, expected)
+
+
 @pytest.mark.parametrize(
     "pad_width",
     [
