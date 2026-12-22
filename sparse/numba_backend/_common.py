@@ -2070,7 +2070,7 @@ def pad(array, pad_width, mode="constant", **kwargs):
     pad_width = np.broadcast_to(pad_width, (len(array.shape), 2))
     new_coords = array.coords + pad_width[:, 0:1]
     new_shape = tuple([array.shape[i] + pad_width[i, 0] + pad_width[i, 1] for i in range(len(array.shape))])
-    new_data = array.data
+    new_data = array.data.copy()
     return COO(new_coords, new_data, new_shape, fill_value=array.fill_value)
 
 
